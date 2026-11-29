@@ -34,12 +34,18 @@ function toMinutes(duration: string) {
   return Number(amount) * minutesPerUnit[unit as keyof typeof minutesPerUnit]
 }
 
-function textSteps(css: string) {
+function cssTextSteps() {
+  const theme = capture('app/assets/css/main.css', /@theme static \{([^}]*)\}/)
   return [
-    ...css.matchAll(/--text-(step-[\w-]*)\s*:/g),
-  ]
-    .map(([, name]) => name!)
-    .filter(name => !name.endsWith('--line-height'))
+    ...theme.matchAll(/^\s*--text-(step--?\d+):/gm),
+  ].map(([, name]) => name!)
+}
+
+function mergeTextSteps() {
+  const list = capture('app/app.config.ts', /twMergeConfig:[\s\S]*?\btext:\s*\[([^\]]*)\]/)
+  return [
+    ...list.matchAll(/'([^']+)'/g),
+  ].map(([, name]) => name!)
 }
 
 describe('paired config values', () => {
@@ -57,12 +63,9 @@ describe('paired config values', () => {
     expect(pnpm).toBe(renovate)
   })
 
-  it('teaches tailwind-merge every text size that main.css defines', () => {
-    const css = textSteps(read('app/assets/css/main.css'))
-    const merge = [
-      ...capture('app/app.config.ts', /\btext:\s*\[([^\]]*)\]/).matchAll(/'([^']+)'/g),
-    ]
-      .map(([, name]) => name)
+  it('registers the same text sizes with tailwind-merge that main.css defines', () => {
+    const css = cssTextSteps()
+    const merge = mergeTextSteps()
 
     expect(css.length).toBeGreaterThan(0)
     expect(merge.toSorted()).toEqual(css.toSorted())
