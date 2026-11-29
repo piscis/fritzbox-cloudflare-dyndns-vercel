@@ -34,6 +34,14 @@ function toMinutes(duration: string) {
   return Number(amount) * minutesPerUnit[unit as keyof typeof minutesPerUnit]
 }
 
+function textSteps(css: string) {
+  return [
+    ...css.matchAll(/--text-(step-[\w-]*)\s*:/g),
+  ]
+    .map(([, name]) => name!)
+    .filter(name => !name.endsWith('--line-height'))
+}
+
 describe('paired config values', () => {
   it('deploys the same compatibility date that nuxt.config.ts declares', () => {
     const nuxt = capture('nuxt.config.ts', /compatibilityDate:\s*\{[^}]*\bcloudflare:\s*'([^']+)'/)
@@ -47,5 +55,16 @@ describe('paired config values', () => {
     const renovate = toMinutes(JSON.parse(read('renovate.json')).minimumReleaseAge)
 
     expect(pnpm).toBe(renovate)
+  })
+
+  it('teaches tailwind-merge every text size that main.css defines', () => {
+    const css = textSteps(read('app/assets/css/main.css'))
+    const merge = [
+      ...capture('app/app.config.ts', /\btext:\s*\[([^\]]*)\]/).matchAll(/'([^']+)'/g),
+    ]
+      .map(([, name]) => name)
+
+    expect(css.length).toBeGreaterThan(0)
+    expect(merge.toSorted()).toEqual(css.toSorted())
   })
 })
