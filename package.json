@@ -3,7 +3,7 @@
   "type": "module",
   "version": "2.11.41",
   "private": true,
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.25.1",
   "author": "piscis",
   "license": "MIT",
   "homepage": "https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel",
@@ -37,7 +37,7 @@
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.160",
+    "@iconify-json/lucide": "^1.2.161",
     "@nuxt/ui": "^4.13.1",
     "@orpc/openapi": "^1.16.7",
     "@orpc/server": "^1.16.7",
@@ -66,6 +66,6 @@
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.3.14",
-    "wrangler": "^4.169.0"
+    "wrangler": "^4.169.1"
   }
 }
