@@ -37,11 +37,11 @@
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.161",
+    "@iconify-json/lucide": "^1.2.162",
     "@nuxt/ui": "^4.13.1",
-    "@orpc/openapi": "^1.16.7",
-    "@orpc/server": "^1.16.7",
-    "@orpc/zod": "^1.16.7",
+    "@orpc/openapi": "^1.17.0",
+    "@orpc/server": "^1.17.0",
+    "@orpc/zod": "^1.17.0",
     "cloudflare": "^7.3.0",
     "consola": "^3.4.2",
     "nuxt": "^4.7.0",
