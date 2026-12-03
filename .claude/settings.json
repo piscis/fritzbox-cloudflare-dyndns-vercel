@@ -6,7 +6,8 @@
     ]
   },
   "enabledPlugins": {
-    "cowork-plugin-management@knowledge-work-plugins": false
+    "cowork-plugin-management@knowledge-work-plugins": false,
+    "mattpocock-skills@mattpocock": false
   },
   "autoMemoryEnabled": false,
   "disableClaudeAiConnectors": true,
