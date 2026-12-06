@@ -37,7 +37,7 @@
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.163",
+    "@iconify-json/lucide": "^1.2.164",
     "@nuxt/ui": "^4.13.1",
     "@orpc/openapi": "^1.17.3",
     "@orpc/server": "^1.17.3",
@@ -65,7 +65,7 @@
     "rimraf": "^6.1.4",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
-    "vue-tsc": "^3.3.14",
+    "vue-tsc": "^3.4.0",
     "wrangler": "^4.171.0"
   }
 }
