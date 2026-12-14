@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.11.57](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/compare/2.11.56...2.11.57) (2026-12-14)
+
+### Dependencies
+
+* **deps:** update all non-major dependencies ([#439](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/issues/439)) ([47b68f3](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/commit/47b68f3b5099ce4e0db03beab7f79c2b49d915e9))
+
 ## [2.11.56](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/compare/2.11.55...2.11.56) (2026-12-13)
 
 ### Dependencies
