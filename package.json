@@ -62,7 +62,7 @@
     "node-mock-http": "^1.0.5",
     "playwright-core": "^1.66.0",
     "release-it": "^21.2.0",
-    "rimraf": "^6.1.4",
+    "rimraf": "^6.1.5",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.4.1",
