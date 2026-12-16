@@ -37,7 +37,7 @@
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.165",
+    "@iconify-json/lucide": "^1.2.166",
     "@nuxt/ui": "^4.13.2",
     "@orpc/openapi": "^1.17.3",
     "@orpc/server": "^1.17.3",
