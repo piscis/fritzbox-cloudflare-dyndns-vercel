@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.60](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/compare/2.11.59...2.11.60) (2026-12-19)
+
+### Dependencies
+
+* **deps:** lock file maintenance ([#444](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/issues/444)) ([62755fd](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/commit/62755fd9b717758b388d38429d85c13cf728b82b))
+* **deps:** update all non-major dependencies ([#443](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/issues/443)) ([ccdc452](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/commit/ccdc452fb1e8c3a83ef0fbde4abd1847a8cacab7))
+
 ## [2.11.59](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/compare/2.11.58...2.11.59) (2026-12-18)
 
 ### Dependencies
