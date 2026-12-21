@@ -87,14 +87,22 @@ describe('api catch-all handler', () => {
 
     expect(op.parameters.map((p: { name: string }) => p.name).sort())
       .toStrictEqual([
+        'authorization',
         'ipv4',
         'ipv6',
+        'ipv6prefix',
+        'ipv6suffix',
         'record',
         'token',
         'zone',
       ])
+    expect(op.responses['207']).toBeDefined()
+    expect(op.responses['401']).toBeDefined()
+    expect(op.responses['403']).toBeDefined()
     expect(op.responses['404']).toBeDefined()
+    expect(op.responses['429']).toBeDefined()
     expect(op.responses['503']).toBeDefined()
+    expect(op.responses['504']).toBeDefined()
   })
 
   it('serves the API reference UI at /api', async () => {
@@ -102,6 +110,35 @@ describe('api catch-all handler', () => {
 
     expect((out as Response).status).toBe(200)
     expect((out as Response).headers.get('content-type')).toContain('text/html')
+  })
+
+  it('hides /api, /api/, and /api/spec.json when docsEnabled is false', async () => {
+    vi.stubGlobal('useRuntimeConfig', () => ({
+      docsEnabled: false,
+      public: { version: pkg.version },
+    }))
+    try {
+      for (const path of ['/api', '/api/', '/api/spec.json']) {
+        const { out, res } = await hit(path)
+        expect(out).toBe('Not Found')
+        expect(res.statusCode).toBe(404)
+      }
+    }
+    finally {
+      vi.unstubAllGlobals()
+      vi.stubGlobal('useRuntimeConfig', () => ({
+        allowedZones: '',
+        createMissingRecords: false,
+        defaultTtl: 1,
+        defaultProxied: false,
+        zoneCacheTtl: 300,
+        recordCacheTtl: 60,
+        cfTimeoutMs: 10_000,
+        cfMaxRetries: 2,
+        docsEnabled: true,
+        public: { version: pkg.version },
+      }))
+    }
   })
 
   it('rejects a DynDNS call with no address without touching Cloudflare', async () => {

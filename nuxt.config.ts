@@ -8,6 +8,16 @@ function env(name: string, fallback = '') {
 
 const workerName = env('CF_WORKER_NAME')
 const routePattern = env('CF_ROUTE_PATTERN')
+const kvNamespaceId = env('CF_KV_NAMESPACE_ID')
+const rateLimitNamespaceId = env('CF_RATE_LIMIT_NAMESPACE_ID')
+const rawRateLimit = Number.parseInt(env('CF_RATE_LIMIT_LIMIT', '30'), 10)
+const rateLimit = Number.isInteger(rawRateLimit) && rawRateLimit > 0
+  ? rawRateLimit
+  : 30
+const rateLimitPeriod: 10 | 60 = env('CF_RATE_LIMIT_PERIOD') === '10'
+  ? 10
+  : 60
+const analyticsDataset = env('CF_ANALYTICS_DATASET')
 
 export default defineNuxtConfig({
   compatibilityDate: { default: '2025-06-06', cloudflare: '2026-08-02' },
@@ -33,6 +43,15 @@ export default defineNuxtConfig({
     },
   },
   runtimeConfig: {
+    allowedZones: '',
+    createMissingRecords: false,
+    defaultTtl: 1,
+    defaultProxied: false,
+    zoneCacheTtl: 300,
+    recordCacheTtl: 60,
+    cfTimeoutMs: 10_000,
+    cfMaxRetries: 2,
+    docsEnabled: true,
     public: {
       version: pkg.version,
       siteHost: routePattern,
@@ -106,6 +125,31 @@ export default defineNuxtConfig({
         ...(routePattern
           ? {
               route: { pattern: routePattern, custom_domain: true },
+            }
+          : {}),
+        ...(kvNamespaceId
+          ? {
+              kv_namespaces: [
+                { binding: 'DYNDNS_CACHE', id: kvNamespaceId },
+              ],
+            }
+          : {}),
+        ...(rateLimitNamespaceId
+          ? {
+              ratelimits: [
+                {
+                  name: 'RATE_LIMITER',
+                  namespace_id: rateLimitNamespaceId,
+                  simple: { limit: rateLimit, period: rateLimitPeriod },
+                },
+              ],
+            }
+          : {}),
+        ...(analyticsDataset
+          ? {
+              analytics_engine_datasets: [
+                { binding: 'ANALYTICS', dataset: analyticsDataset },
+              ],
             }
           : {}),
       },

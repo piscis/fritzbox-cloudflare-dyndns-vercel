@@ -28,6 +28,14 @@ describe('redactToken', () => {
       expect(result).toBe('Authorization: Bearer ***')
     })
 
+    it('redacts an Authorization Basic credential', () => {
+      const encoded = btoa(`fritz:${TOKEN}`)
+      const result = redactToken(`Authorization: Basic ${encoded}`) as string
+
+      expect(result).not.toContain(encoded)
+      expect(result).toBe('Authorization: Basic ***')
+    })
+
     it('redacts a token field in a serialised body', () => {
       const result = redactToken(`{"zone":"example.dev","token":"${TOKEN}"}`) as string
 

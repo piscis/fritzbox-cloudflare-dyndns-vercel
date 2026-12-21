@@ -206,4 +206,40 @@ describe('api', () => {
     expect(res.status).toBe(400)
     expect(await res.text()).toContain('BAD_REQUEST')
   })
+
+  it('rejects a DynDNS call with an invalid IPv4 literal', async () => {
+    const res = await fetch('/api/fritz-dyndns?token=x&zone=example.com&record=fritz.example.com&ipv4=999.0.0.1')
+
+    expect(res.status).toBe(400)
+    expect(await res.text()).toContain('Invalid ipv4 URL parameter.')
+  })
+
+  it('sets and echoes X-Request-ID on responses', async () => {
+    const generated = await fetch('/api/health-check')
+    expect(generated.headers.get('x-request-id')).toBeTruthy()
+
+    const echoed = await fetch('/api/health-check', {
+      headers: { 'x-request-id': 'e2e-trace-id' },
+    })
+    expect(echoed.headers.get('x-request-id')).toBe('e2e-trace-id')
+  })
+
+  it('returns dyndns2 validation errors on GET /nic/update without hitting Cloudflare', async () => {
+    const unauth = await fetch('/nic/update?hostname=home.example.com&myip=203.0.113.1')
+    expect(unauth.status).toBe(401)
+    expect(await unauth.text()).toBe('badauth')
+    expect(unauth.headers.get('cache-control')).toContain('no-store')
+
+    const noHost = await fetch('/nic/update', {
+      headers: { authorization: `Basic ${btoa('fritz:dummy')}` },
+    })
+    expect(noHost.status).toBe(400)
+    expect(await noHost.text()).toBe('nohost')
+
+    const badIp = await fetch('/nic/update?hostname=home.example.com&myip=not-an-ip', {
+      headers: { authorization: `Basic ${btoa('fritz:dummy')}` },
+    })
+    expect(badIp.status).toBe(400)
+    expect(await badIp.text()).toBe('notfqdn')
+  })
 })

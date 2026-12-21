@@ -138,9 +138,53 @@ deployment on `https://some-random-name.vercel.app/api/fritz-dyndns/?token=...`.
 The service publishes an interactive OpenAPI reference. Open
 `http://localhost:3000/api/` locally, or visit
 [fritzdns.piscis.dev/api](https://fritzdns.piscis.dev/api/). The raw spec is at
-`/api/spec.json`.
+`/api/spec.json`. Set `NUXT_DOCS_ENABLED=false` to disable both paths.
 
 A health endpoint is available at `/api/health-check`.
+
+#### `GET /api/fritz-dyndns`
+
+- **`token`**: Cloudflare API token (optional if passed as `Authorization: Bearer <token>` or HTTP Basic password).
+- **`zone`**: Zone name, e.g. `example.com` (case-insensitive, trailing dot stripped).
+- **`record`**: Required. Relative label (`home`), `@` or the zone name (apex), full FQDN (`home.example.com`), comma-separated list (`home,nas`), or repeated parameter.
+- **`ipv4` / `ipv6`**: Valid IPv4 / IPv6 literals (empty strings are treated as omitted).
+- **`ipv6prefix` + `ipv6suffix`**: Combine a FRITZ!Box delegated prefix (`<ip6lanprefix>`) with per-record interface IDs (`nas:9e6b:ff:fe50:179a`) to update AAAA records for LAN hosts behind the box. Both parameters must be supplied together, and every host named in `ipv6suffix` must also appear in `record`.
+- **Response**: `{ "status": "success" | "partial", "message": "Update successful.", "results": [{ "fqdn", "type", "content", "action": "updated" | "unchanged" | "created" | "error", "message"? }] }`. Multi-record partial failures return `207 Multi-Status`.
+- **Errors**: `400` validation error, `401` invalid token, `403` forbidden or disallowed zone, `404` missing zone/record, `429` rate limit (with `Retry-After`), `503` upstream error, `504` upstream timeout.
+
+#### `GET /nic/update` (`dyndns2`)
+
+Compatible with `ddclient`, `inadyn`, and standard `dyndns2` clients. Authenticate with HTTP Basic (token as password) or `Authorization: Bearer <token>`.
+
+- **`hostname`**: Required. One or more FQDNs (comma-separated or repeated). The zone is matched automatically by longest suffix among zones visible to the token.
+- **`myip` / `myipv6`**: Target IPv4 / IPv6 address. If both are omitted, the client IP is detected from `CF-Connecting-IP` (or `X-Real-IP` / peer socket) and routed to `A` or `AAAA`.
+- **Response** (`text/plain`, one line per host): `good <ip>`, `nochg <ip>`, `badauth`, `nohost`, `!yours`, `notfqdn`, `abuse`, or `911`.
+
+```conf
+# ddclient
+protocol=dyndns2
+use=web, web=checkip.amazonaws.com
+server=fritzdns.example.com
+login=fritz
+password='<your-cloudflare-token>'
+home.example.com
+```
+
+```conf
+# inadyn
+provider default@dyndns.org {
+    hostname    = "home.example.com"
+    username    = "fritz"
+    password    = "<your-cloudflare-token>"
+    ddns-server = "fritzdns.example.com"
+    ddns-path   = "/nic/update?hostname=%h&myip=%i"
+}
+```
+
+```bash
+curl -fsS -u "fritz:<token>" \
+  "https://fritzdns.example.com/nic/update?hostname=home.example.com&myip=$(curl -fsS https://api.ipify.org)"
+```
 
 ----
 
@@ -195,8 +239,8 @@ Check out the [deployment documentation](https://nuxt.com/docs/getting-started/d
 ### Environment variables
 
 None of these is a runtime secret. The Cloudflare API token this service uses to change
-DNS is the one your FRITZ!Box sends as the `token` query parameter on every request — it
-is never read from the environment and never stored.
+DNS is the one your FRITZ!Box sends as the `token` query parameter (or `Authorization`
+header) on every request — it is never read from the environment and never stored.
 
 | Variable | Consumed by | When | Required |
 | --- | --- | --- | --- |
@@ -204,9 +248,26 @@ is never read from the environment and never stored.
 | `CF_WORKER_NAME` | `nuxt.config.ts` → `wrangler.name` | build | no — falls back to `wrangler.jsonc` |
 | `CF_ROUTE_PATTERN` | `nuxt.config.ts` → `wrangler.route.pattern` | build | no — unset ⇒ workers.dev |
 | `CF_LOG_ENABLED` | `nuxt.config.ts` → `wrangler.observability.enabled` | build | no |
+| `CF_KV_NAMESPACE_ID` | `nuxt.config.ts` → `wrangler.kv_namespaces` (`DYNDNS_CACHE`) | build | no — optional SHA-256-keyed cache |
+| `CF_RATE_LIMIT_NAMESPACE_ID` | `nuxt.config.ts` → `wrangler.ratelimits` (`RATE_LIMITER`) | build | no — optional edge rate limiter |
+| `CF_RATE_LIMIT_LIMIT` | `nuxt.config.ts` → `ratelimits[].simple.limit` | build | no — default `30` |
+| `CF_RATE_LIMIT_PERIOD` | `nuxt.config.ts` → `ratelimits[].simple.period` | build | no — `10` or `60` (default `60`) |
+| `CF_ANALYTICS_DATASET` | `nuxt.config.ts` → `wrangler.analytics_engine_datasets` (`ANALYTICS`) | build | no — optional Analytics Engine metrics |
+| `NUXT_ALLOWED_ZONES` | `runtimeConfig.allowedZones` | runtime | no — comma-separated allowlist (default: all) |
+| `NUXT_CREATE_MISSING_RECORDS` | `runtimeConfig.createMissingRecords` | runtime | no — default `false` |
+| `NUXT_DEFAULT_TTL` | `runtimeConfig.defaultTtl` | runtime | no — `1` (auto) or `60`–`86400` (default `1`) |
+| `NUXT_DEFAULT_PROXIED` | `runtimeConfig.defaultProxied` | runtime | no — default `false` |
+| `NUXT_ZONE_CACHE_TTL` | `runtimeConfig.zoneCacheTtl` | runtime | no — seconds (default `300`, KV min `60`) |
+| `NUXT_RECORD_CACHE_TTL` | `runtimeConfig.recordCacheTtl` | runtime | no — seconds (default `60`, KV min `60`) |
+| `NUXT_CF_TIMEOUT_MS` | `runtimeConfig.cfTimeoutMs` | runtime | no — default `10000` |
+| `NUXT_CF_MAX_RETRIES` | `runtimeConfig.cfMaxRetries` | runtime | no — default `2` |
+| `NUXT_DOCS_ENABLED` | `runtimeConfig.docsEnabled` | runtime | no — default `true` |
 | `WORKERS_CI` | Nitro's host auto-detection | build | set by Workers Builds itself |
 | `CLOUDFLARE_API_TOKEN` | `wrangler deploy` | deploy | manual Cloudflare deploy only |
 | `CLOUDFLARE_ACCOUNT_ID` | `wrangler deploy` | deploy | manual Cloudflare deploy only |
+
+For public Workers without a Rate Limiting binding, configuring a free Cloudflare WAF
+Rate Limiting rule targeting `/api/fritz-dyndns` and `/nic/update` is recommended.
 
 Every `CF_*` variable is consumed at **build** time, because `nuxt.config.ts` generates
 `.output/server/wrangler.json` — so they must be set for `build:cf`, not only for

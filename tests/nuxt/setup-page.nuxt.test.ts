@@ -204,8 +204,14 @@ describe('setup page', () => {
 
     it.each([
       zoneNotFound('example.com'),
+      'Zone "example.com" is not allowed on this instance.',
+      'Cloudflare authentication failed.',
+      'Cloudflare authorization failed.',
       aRecordNotFound('home.example.com'),
       aaaaRecordNotFound('home.example.com'),
+      'Invalid ipv4 URL parameter.',
+      'Invalid ipv6 URL parameter.',
+      'Cloudflare rate limit exceeded.',
       MISSING_IP_MESSAGE,
     ])('quotes the server message %s', async (message) => {
       const page = await mountSuspended(SetupPage)
@@ -654,6 +660,27 @@ describe('setup page', () => {
       expect(valueOf(page, 'Update URL')).toContain('&record=fritz.example.com&zone=example.com&')
       expect(valueOf(page, 'Name')).toBe('fritz')
       expect(page.findAll('[role="alert"]')).toHaveLength(0)
+    })
+
+    it('appends additional records and LAN IPv6 suffixes to the Update URL', async () => {
+      const page = await mountSuspended(SetupPage)
+
+      await field(page, 'Additional records').setValue('nas, vpn')
+      await field(page, 'LAN IPv6 host suffixes').setValue('nas:9e6b:ff:fe50:179a')
+
+      expect(valueOf(page, 'Update URL')).toBe(
+        `https://${window.location.host}/api/fritz-dyndns/?token=<pass>&record=home.example.com,nas,vpn&zone=example.com&ipv4=<ipaddr>&ipv6=<ip6addr>&ipv6prefix=<ip6lanprefix>&ipv6suffix=nas:9e6b:ff:fe50:179a`,
+      )
+
+      await field(page, 'IPv4 only').setValue(true)
+      expect(valueOf(page, 'Update URL')).not.toContain('ipv6prefix')
+    })
+
+    it('documents the dyndns2 /nic/update URL inside a button-free disclosure', async () => {
+      const page = await mountSuspended(SetupPage)
+
+      expect(page.text()).toContain('Other clients: ddclient / inadyn (dyndns2)')
+      expect(page.text()).toContain('/nic/update?hostname=home.example.com')
     })
   })
 

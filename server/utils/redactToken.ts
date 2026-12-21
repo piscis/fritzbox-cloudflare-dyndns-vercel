@@ -2,6 +2,7 @@ const PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
   [/([?&]token=)[^&\s"'`]+/gi, '$1***'],
   [/(["']token["']\s*:\s*["'])[^"']*/gi, '$1***'],
   [/(bearer\s+)[^\s"',}\]]+/gi, '$1***'],
+  [/(\bbasic\s+)[^\s"',}\]]+/gi, '$1***'],
 ]
 
 const MAX_DEPTH = 6

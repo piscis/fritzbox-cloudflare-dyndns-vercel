@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { router } from '~~/server/router'
-import useLogger from '~~/server/utils/useLogger'
+import useLogger, { logUpdateSummary } from '~~/server/utils/useLogger'
 
 describe('router', () => {
   it('exposes exactly the two API procedures', () => {
@@ -23,8 +23,13 @@ describe('router', () => {
       '~orpc': { errorMap: Record<string, { status: number }> }
     })['~orpc'].errorMap
 
+    expect(errorMap.BAD_REQUEST?.status).toBe(400)
+    expect(errorMap.UNAUTHORIZED?.status).toBe(401)
+    expect(errorMap.FORBIDDEN?.status).toBe(403)
     expect(errorMap.NOT_FOUND?.status).toBe(404)
+    expect(errorMap.TOO_MANY_REQUESTS?.status).toBe(429)
     expect(errorMap.INTERNAL_SERVER_ERROR?.status).toBe(503)
+    expect(errorMap.GATEWAY_TIMEOUT?.status).toBe(504)
   })
 })
 
@@ -38,5 +43,28 @@ describe('useLogger', () => {
 
   it('creates a fresh instance per call', () => {
     expect(useLogger().logger).not.toBe(useLogger().logger)
+  })
+
+  it('serializes a structured JSON summary line via logUpdateSummary', () => {
+    const info = vi.fn()
+    const summary = {
+      requestId: 'req-42',
+      endpoint: 'fritz-dyndns' as const,
+      zone: 'example.com',
+      fqdns: ['home.example.com'],
+      families: ['A'],
+      actions: ['updated'],
+      status: 'success',
+      httpStatus: 200,
+      durationMs: 12,
+    }
+
+    logUpdateSummary({ info }, summary)
+
+    expect(info).toHaveBeenCalledOnce()
+    expect(JSON.parse(info.mock.calls[0]?.[0] as string)).toStrictEqual({
+      event: 'dyndns_update_processed',
+      ...summary,
+    })
   })
 })

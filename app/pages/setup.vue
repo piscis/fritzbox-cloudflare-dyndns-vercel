@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import type { Field } from '~/components/FieldList.vue'
-import { aaaaRecordNotFound, aRecordNotFound, MISSING_IP_MESSAGE, zoneNotFound } from '~~/shared/dyndnsMessages'
+import {
+  aaaaRecordNotFound,
+  aRecordNotFound,
+  AUTH_FAILED_MESSAGE,
+  AUTHZ_FAILED_MESSAGE,
+  CF_RATE_LIMIT_MESSAGE,
+  INVALID_IPV4_MESSAGE,
+  INVALID_IPV6_MESSAGE,
+  MISSING_IP_MESSAGE,
+  zoneNotAllowed,
+  zoneNotFound,
+} from '~~/shared/dyndnsMessages'
 
 const HOSTNAME = 'home.example.com'
 const ZONE = 'example.com'
@@ -14,6 +25,8 @@ function normalizeName(name: string): string {
 }
 
 const hostnameInput = ref('')
+const extraRecordsInput = ref('')
+const ipv6SuffixInput = ref('')
 const zoneEdit = ref<string | null>(null)
 
 const zoneInput = computed({
@@ -37,6 +50,14 @@ const wantsIpv6 = computed(() => ipChoice.value !== 'ipv4')
 
 const hostname = computed(() => normalizeName(hostnameInput.value) || HOSTNAME)
 const zone = computed(() => normalizeName(zoneInput.value) || guessZone(hostname.value))
+const extraRecords = computed(() =>
+  extraRecordsInput.value
+    .split(',')
+    .map(normalizeName)
+    .filter(Boolean),
+)
+const recordParam = computed(() => [hostname.value, ...extraRecords.value].join(','))
+const ipv6Suffix = computed(() => ipv6SuffixInput.value.trim())
 
 const config = useRuntimeConfig()
 const { state } = useHealthCheck()
@@ -105,9 +126,13 @@ const aRecord = computed(() => recordFields('A', 'IPv4', '192.0.2.1'))
 const aaaaRecord = computed(() => recordFields('AAAA', 'IPv6', '2001:0db8:85a3:0000:0000:8a2e:0370:7334'))
 
 const updateUrl = computed(() =>
-  `https://${host.value}/api/fritz-dyndns/?token=<pass>&record=${hostname.value}&zone=${zone.value}${
+  `https://${host.value}/api/fritz-dyndns/?token=<pass>&record=${recordParam.value}&zone=${zone.value}${
     wantsIpv4.value ? '&ipv4=<ipaddr>' : ''
-  }${wantsIpv6.value ? '&ipv6=<ip6addr>' : ''}`,
+  }${wantsIpv6.value ? '&ipv6=<ip6addr>' : ''}${
+    wantsIpv6.value && ipv6Suffix.value
+      ? `&ipv6prefix=<ip6lanprefix>&ipv6suffix=${ipv6Suffix.value}`
+      : ''
+  }`,
 )
 
 const fritzboxFields = computed<Field[]>(() => [
@@ -133,12 +158,36 @@ const TROUBLE = [
     fix: 'The zone is misspelled, or the token is not scoped to it. Check the zone parameter against the domain name in Cloudflare, and the token\'s Zone Resources against step 01.',
   },
   {
+    message: zoneNotAllowed(ZONE),
+    fix: 'This Instance restricts updates via allowedZones. Check the zone parameter or ask the Instance operator to allow your zone.',
+  },
+  {
+    message: AUTH_FAILED_MESSAGE,
+    fix: 'The Cloudflare API token is invalid or expired. Create a new token from step 01 and update Password (Kennwort) in your FRITZ!Box.',
+  },
+  {
+    message: AUTHZ_FAILED_MESSAGE,
+    fix: 'The token authenticated but lacks permission on this zone. Verify Zone.Zone Read and Zone.DNS Edit in step 01.',
+  },
+  {
     message: aRecordNotFound(HOSTNAME),
     fix: 'Create the A record from step 02. If your line has no IPv4, pick IPv6 only under IP families in step 02 and copy the Update URL again.',
   },
   {
     message: aaaaRecordNotFound(HOSTNAME),
     fix: 'Create the AAAA record from step 02. If your line has no IPv6, pick IPv4 only under IP families in step 02 and copy the Update URL again.',
+  },
+  {
+    message: INVALID_IPV4_MESSAGE,
+    fix: 'The ipv4 parameter is not a valid IPv4 address. Keep the literal <ipaddr> placeholder in the FRITZ!Box Update URL.',
+  },
+  {
+    message: INVALID_IPV6_MESSAGE,
+    fix: 'The ipv6 parameter is not a valid IPv6 address. Keep the literal <ip6addr> placeholder in the FRITZ!Box Update URL.',
+  },
+  {
+    message: CF_RATE_LIMIT_MESSAGE,
+    fix: 'Cloudflare temporarily rate-limited updates. Wait for the Retry-After interval before retrying.',
   },
   {
     message: MISSING_IP_MESSAGE,
@@ -229,6 +278,27 @@ const TROUBLE = [
             spellcheck="false"
             :placeholder="guessZone(hostname)"
           >
+          <label for="setup-extra-records">Additional records <span>optional comma-separated hostnames or labels</span></label>
+          <input
+            id="setup-extra-records"
+            v-model="extraRecordsInput"
+            type="text"
+            inputmode="url"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="nas,vpn"
+          >
+          <label for="setup-ipv6-suffix">LAN IPv6 host suffixes <span>optional record:interface-id entries</span></label>
+          <input
+            id="setup-ipv6-suffix"
+            v-model="ipv6SuffixInput"
+            type="text"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="nas:9e6b:ff:fe50:179a"
+          >
           <fieldset>
             <legend>IP families <span>the ones your line has</span></legend>
             <span v-for="choice in IP_CHOICES" :key="choice.value" class="choice">
@@ -282,6 +352,18 @@ const TROUBLE = [
           <em>Apply (Übernehmen)</em>.
         </p>
         <ScreenshotToggle :shots="SCREENSHOTS.fritzbox" :step="STEPS.fritzbox.number" />
+        <details class="mt-(--sp-4) rounded-(--radius) border border-(--crt-line) bg-(--crt-screen) p-(--sp-3)">
+          <summary class="cursor-pointer text-(--p-100)">
+            Other clients: ddclient / inadyn (dyndns2) ▸
+          </summary>
+          <p>
+            Clients speaking the standard <code>dyndns2</code> protocol can call
+            <code>https://{{ host }}/nic/update?hostname={{ hostname }}&amp;myip=&lt;ip&gt;</code>
+            using HTTP Basic auth (your Cloudflare API token as password) or
+            <code>Authorization: Bearer &lt;token&gt;</code>.
+          </p>
+          <pre class="overflow-x-auto rounded-(--radius) border border-(--crt-line-hi) bg-(--crt-void) p-(--sp-3) text-step--1 text-(--p-100)"><code>curl -fsS -u "fritz:&lt;token&gt;" "https://{{ host }}/nic/update?hostname={{ hostname }}&amp;myip=203.0.113.7"</code></pre>
+        </details>
       </section>
 
       <section aria-labelledby="step-check">
