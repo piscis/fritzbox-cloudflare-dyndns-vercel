@@ -1,7 +1,7 @@
 {
   "name": "fritzbox-cloudflare-dyndns-vercel",
   "type": "module",
-  "version": "2.11.62",
+  "version": "2.11.63",
   "private": true,
   "packageManager": "pnpm@12.30.1",
   "author": "piscis",
