@@ -107,8 +107,7 @@ const aaaaRecord = computed(() => recordFields('AAAA', 'IPv6', '2001:0db8:85a3:0
 const updateUrl = computed(() =>
   `https://${host.value}/api/fritz-dyndns/?token=<pass>&record=${hostname.value}&zone=${zone.value}${
     wantsIpv4.value ? '&ipv4=<ipaddr>' : ''
-  }${wantsIpv6.value ? '&ipv6=<ip6addr>' : ''}`,
-)
+  }${wantsIpv6.value ? '&ipv6=<ip6addr>' : ''}`)
 
 const fritzboxFields = computed<Field[]>(() => [
   { label: 'Update URL (Update-URL)', value: updateUrl.value, copy: true },
