@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.11.69](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/compare/2.11.68...2.11.69) (2027-01-01)
+
+### Dependencies
+
+* **deps:** lock file maintenance ([#465](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/issues/465)) ([ee5dd4c](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/commit/ee5dd4c6c7a09fba3fe588378581a3c2c46f5980))
+* **deps:** lock file maintenance ([#469](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/issues/469)) ([88aaa50](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/commit/88aaa5014f673babff3cb3ac87f367ccc49a55ab))
+* **deps:** update dependency @iconify-json/lucide to ^1.2.171 ([#467](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/issues/467)) ([8c147b5](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/commit/8c147b5a4fc519664e2397333e477478b19e210e))
+* **deps:** update devdependency @antfu/eslint-config to v11 ([#464](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/issues/464)) ([0b4f6ca](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/commit/0b4f6ca4cdb692dcc17544bda40999ae25f82215))
+* **deps:** update devdependency rimraf to ^6.1.7 ([#463](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/issues/463)) ([97d7134](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/commit/97d71341bbb10326a880edca0e41e84e9a4365e3))
+
 ## [2.11.68](https://github.com/piscis/fritzbox-cloudflare-dyndns-vercel/compare/2.11.67...2.11.68) (2026-12-30)
 
 ### Dependencies
